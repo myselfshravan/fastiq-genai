@@ -26,13 +26,11 @@ import {
   arrayUnion,
 } from "firebase/firestore/lite";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { set } from "firebase/database";
 import { useNavigate } from "react-router-dom";
 import Loading from "../components/Loading";
 import LoadingSmall from "../components/LoadingSmall";
 import Header from "../components/Header";
 import showdown from "showdown";
-import GPT4Tokenizer from "gpt4-tokenizer";
 import { NEW_TEMPLATES } from "../utils/templates";
 
 const MODEL_PROVIDERS = {

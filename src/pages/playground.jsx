@@ -26,14 +26,13 @@ import {
   arrayUnion,
 } from "firebase/firestore/lite";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { set } from "firebase/database";
 import { useNavigate } from "react-router-dom";
 import Loading from "../components/Loading";
 import LoadingSmall from "../components/LoadingSmall";
 import Header from "../components/Header";
 import showdown from "showdown";
-import GPT4Tokenizer from "gpt4-tokenizer";
 import { NEW_TEMPLATES } from "../utils/templates";
+import { callChatCompletion, fillTemplate } from "../utils/apiCalls";
 
 const oldtemplates = {
   "form-19": `
@@ -600,6 +599,8 @@ function AIResponse({ response }) {
 }
 
 function Usagedetails({ response }) {
+  // Not every OpenAI-compatible provider returns a usage block.
+  if (!response?.usage) return null;
   return (
     <div className="w-full p-6 bg-white">
       <h2 className="text-2xl font-bold mb-4">Usage Details</h2>
@@ -698,27 +699,15 @@ function Playground() {
   }, []);
 
   const handleProviderChange = (event) => {
-    setSelectedProvider(event.target.value);
-    setSelectedModel("");
+    const provider = event.target.value;
+    setSelectedProvider(provider);
+    // Default to the provider's first model so a request never goes out
+    // with an empty model name.
+    setSelectedModel(MODEL_PROVIDERS[provider]?.[0] || "");
   };
 
   const handleModelChange = (event) => {
     setSelectedModel(event.target.value);
-  };
-
-  const getEndpoint = (provider) => {
-    switch (provider) {
-      case "Anyscale":
-        return "https://api.endpoints.anyscale.com/v1/chat/completions";
-      case "TogetherAI":
-        return "https://api.together.xyz/v1/chat/completions";
-      case "Groq":
-        return "https://api.groq.com/openai/v1/chat/completions";
-      case "OpenAI":
-        return "https://api.openai.com/v1/chat/completions";
-      default:
-        return "";
-    }
   };
 
   const makeApiCall = async (
@@ -729,50 +718,23 @@ function Playground() {
     modelName
   ) => {
     setSmallLoading(true);
-    const endpoint = getEndpoint(modelProvider);
-
-    const body = JSON.stringify({
-      model: modelName,
-      messages: [
-        {
-          role: "system",
-          content: selectSystemPrompt,
-        },
-        { role: "user", content: dataString },
-      ],
-      temperature: 0.5,
-    });
-
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: body,
+      const { data, message } = await callChatCompletion({
+        provider: modelProvider,
+        apiKey,
+        model: modelName,
+        systemPrompt: selectSystemPrompt,
+        userPrompt: dataString,
       });
-      const data = await response.json();
-      console.log(data);
       setCompleteResponse(data);
-      const messageContent = data.choices[0].message.content;
-      setApiResponse(messageContent);
+      setApiResponse(message);
     } catch (error) {
       console.error("Error:", error);
-      setApiResponse("Error fetching response");
+      toast.error(error.message);
+      setApiResponse("");
     } finally {
       setSmallLoading(false);
     }
-  };
-
-  const fillTemplate = (template, data) => {
-    const textareas = template.match(/\{(\w+)\}/g);
-    let filledTemplate = template;
-    textareas.forEach((textarea) => {
-      const key = textarea.match(/\{(\w+)\}/)[1];
-      filledTemplate = filledTemplate.replace(textarea, data[key]);
-    });
-    return filledTemplate;
   };
 
   const handleFormSubmit = async (event) => {

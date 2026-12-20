@@ -25,7 +25,6 @@ import {
   getDocs,
 } from "firebase/firestore/lite";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { set } from "firebase/database";
 import { useNavigate } from "react-router-dom";
 import Loading from "../components/Loading";
 import Header from "../components/Header";
