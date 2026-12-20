@@ -6,7 +6,6 @@ import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { auth, firebaseApp } from "./firebaseconfig";
 import { getFirestore, collection, getDocs } from "firebase/firestore/lite";
 import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import "firebase/compat/auth";
 import { Login } from "./components/Login";
 import Header from "./components/Header";
 
